@@ -1,6 +1,0 @@
-name = "pnpHammingTripleCollisionCore"
-version = "0.1.0"
-defaultTargets = ["PnpHammingTripleCollisionCore"]
-
-[[lean_lib]]
-name = "PnpHammingTripleCollisionCore"

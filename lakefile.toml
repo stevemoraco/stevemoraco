@@ -1,0 +1,6 @@
+name = "pnp_hamming_triple_collision_core"
+version = "0.1.0"
+defaultTargets = ["PnpHammingTripleCollisionCore"]
+
+[[lean_lib]]
+name = "PnpHammingTripleCollisionCore"

@@ -1,0 +1,54 @@
+name: PNP Hamming Triple Collision Lean Replay
+
+on:
+  push:
+    branches:
+      - automation/pnp-lean-replay-20260812
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout exact branch head
+        uses: actions/checkout@v4
+
+      - name: Build with pinned Lean, Lean checker, and independent nanoda checker
+        uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: true
+          test: false
+          use-mathlib-cache: false
+          use-github-cache: false
+          leanchecker: true
+          nanoda: true
+          nanoda-allow-sorry: false
+
+      - name: Reject proof placeholders outside comments and print axiom reports
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          source = Path("PnpHammingTripleCollisionCore.lean").read_text()
+          without_blocks = re.sub(r"/-.*?-\/", "", source, flags=re.S)
+          without_comments = re.sub(r"--.*", "", without_blocks)
+          bad = re.findall(r"\b(?:sorry|admit|sorryAx)\b", without_comments)
+          if bad:
+              raise SystemExit(f"proof placeholders found: {bad}")
+          print("placeholder_scan=PASS")
+          PY
+          set -o pipefail
+          lake env lean PnpHammingTripleCollisionCore.lean | tee lean-axiom-report.txt
+
+      - name: Preserve replay output
+        uses: actions/upload-artifact@v4
+        with:
+          name: pnp-hamming-triple-collision-lean-replay
+          path: lean-axiom-report.txt
+          if-no-files-found: error

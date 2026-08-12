@@ -1,0 +1,46 @@
+name: BSD finite-character persistence kernel check
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - verification/bsd-finite-character-persistence-20260812
+    paths:
+      - "Lean/FiniteCharacterPersistenceSpectrum.lean"
+      - ".github/workflows/bsd-finite-character-persistence.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Check out verification branch
+        uses: actions/checkout@v4
+
+      - name: Install Lean 4.19.0
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+            | sh -s -- -y --default-toolchain leanprover/lean4:v4.19.0
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Compile and audit
+        shell: bash
+        run: |
+          set -euo pipefail
+          lean --version
+          if grep -nE '\b(sorry|admit|sorryAx)\b' Lean/FiniteCharacterPersistenceSpectrum.lean; then
+            echo "Forbidden placeholder found"
+            exit 1
+          fi
+          lean Lean/FiniteCharacterPersistenceSpectrum.lean | tee lean-output.txt
+          if grep -E 'sorryAx|axiom.*FiniteCharacterPersistenceSpectrum' lean-output.txt; then
+            echo "Forbidden axiom found"
+            exit 1
+          fi
+          echo "Kernel check complete"

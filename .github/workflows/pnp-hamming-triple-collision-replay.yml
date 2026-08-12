@@ -16,6 +16,15 @@ jobs:
       - name: Checkout exact branch head
         uses: actions/checkout@v4
 
+      - name: Bootstrap pinned Lean and generate dependency manifest
+        shell: bash
+        run: |
+          curl https://elan.lean-lang.org/elan-init.sh -sSf | \
+            sh -s -- -y --no-modify-path \
+            --default-toolchain leanprover/lean4:v4.33.0
+          "$HOME/.elan/bin/lean" --version
+          "$HOME/.elan/bin/lake" update
+
       - name: Build with pinned Lean, Lean checker, and independent nanoda checker
         uses: leanprover/lean-action@v1
         with:
@@ -36,7 +45,7 @@ jobs:
           import re
 
           source = Path("PnpHammingTripleCollisionCore.lean").read_text()
-          without_blocks = re.sub(r"/-.*?-\/", "", source, flags=re.S)
+          without_blocks = re.sub(r"/-.*?-/", "", source, flags=re.S)
           without_comments = re.sub(r"--.*", "", without_blocks)
           bad = re.findall(r"\b(?:sorry|admit|sorryAx)\b", without_comments)
           if bad:
